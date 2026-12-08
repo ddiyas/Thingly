@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health, imports, insights, notebooks, notes, partner, search
+from app.api import demo, health, imports, insights, notebooks, notes, notion, partner, search
 from app.api.health import get_llm
 from app.config import get_settings
 from app.db import SessionLocal, engine
@@ -38,7 +38,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    for module in (health, notebooks, notes, partner, imports, search, insights):
+    for module in (health, notebooks, notes, partner, imports, search, insights, notion, demo):
         app.include_router(module.router, prefix="/api")
     return app
 

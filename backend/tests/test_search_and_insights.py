@@ -12,7 +12,9 @@ PERSONAL = (
     "I keep making decisions with incomplete information about my future. I wait for the full picture, "
     "but it never comes, and the uncertainty makes every choice feel like a guess."
 )
-UNRELATED = "Sourdough needs a warm kitchen. Feed the starter twice a day and keep the crust thick and dark brown."
+UNRELATED = (
+    "Sourdough needs a warm kitchen. Feed the starter twice a day and keep the crust thick and dark brown."
+)
 
 
 def index(client):
@@ -44,7 +46,9 @@ def test_keyword_and_meaning_search(client):
     assert hits[0]["keyword"] is True
 
     # Meaning: no shared words with either note, but both are about uncertainty.
-    titles = [h["note"]["title"] for h in client.get("/api/search", params={"q": "acting when unsure"}).json()]
+    titles = [
+        h["note"]["title"] for h in client.get("/api/search", params={"q": "acting when unsure"}).json()
+    ]
     assert "Bread" not in titles[:2]
     assert {"POMDPs", "Waiting for clarity"} <= set(titles)
 
@@ -56,7 +60,9 @@ def test_search_falls_back_to_keywords_without_embedding_model(client):
     index(client)
     status = client.get("/api/index/status").json()
     assert status["embeddings_ok"] is False and status["embedded_passages"] == 0
-    assert [h["note"]["title"] for h in client.get("/api/search", params={"q": "starter"}).json()] == ["Bread"]
+    assert [h["note"]["title"] for h in client.get("/api/search", params={"q": "starter"}).json()] == [
+        "Bread"
+    ]
 
 
 def test_edits_reindex_and_deletes_clean_up(client):

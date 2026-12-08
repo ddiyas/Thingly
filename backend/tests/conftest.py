@@ -1,8 +1,8 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
-
-import re
 
 from app.api import partner as partner_api
 from app.api.health import get_llm
@@ -25,7 +25,9 @@ class FakeLLM:
     chat_model = "fake-model"
     embed_model = "fake-embed"
 
-    def __init__(self, reply="Two questions are hiding in here.", fail=False, ok=True, verdict=None, embed_fail=False):
+    def __init__(
+        self, reply="Two questions are hiding in here.", fail=False, ok=True, verdict=None, embed_fail=False
+    ):
         self.reply, self.fail, self.ok = reply, fail, ok
         self.embed_fail = embed_fail
         self.last_messages = None
@@ -97,7 +99,11 @@ def insight_threshold(monkeypatch):
 
 @pytest.fixture
 def worker(db_sessionmaker, llm):
-    w = Worker(db_sessionmaker, lambda: app.dependency_overrides.get(get_llm, lambda: llm)(), after_index=scan_after_index)
+    w = Worker(
+        db_sessionmaker,
+        lambda: app.dependency_overrides.get(get_llm, lambda: llm)(),
+        after_index=scan_after_index,
+    )
     app.state.worker = w
     return w
 
