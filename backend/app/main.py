@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import health, imports, notebooks, notes, partner
 from app.config import get_settings
 
 
@@ -13,7 +13,8 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    app.include_router(health.router, prefix="/api")
+    for module in (health, notebooks, notes, partner, imports):
+        app.include_router(module.router, prefix="/api")
     return app
 
 

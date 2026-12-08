@@ -31,4 +31,4 @@ select = ["E", "F", "I", "UP", "B", "BLE"]
 extend-ignore = ["B008"]
 
 [tool.pytest.ini_options]
-filterwarnings = ["ignore::DeprecationWarning:fastapi.testclient"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

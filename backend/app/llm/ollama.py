@@ -1,3 +1,6 @@
+import json
+from collections.abc import AsyncIterator
+
 import httpx
 
 from app.config import get_settings
@@ -41,6 +44,31 @@ class OllamaProvider:
             )
             r.raise_for_status()
         return r.json()["message"]["content"]
+
+    async def stream_chat(self, messages: list[dict], model: str | None = None) -> AsyncIterator[str]:
+        async with (
+            httpx.AsyncClient(timeout=self.timeout) as client,
+            client.stream(
+                "POST",
+                f"{self.base_url}/api/chat",
+                json={"model": model or self.chat_model, "messages": messages, "stream": True},
+            ) as r,
+        ):
+            if r.status_code >= 400:
+                detail = (await r.aread()).decode(errors="replace")
+                raise httpx.HTTPStatusError(
+                    f"Ollama returned {r.status_code}: {detail}", request=r.request, response=r
+                )
+            async for line in r.aiter_lines():
+                if not line.strip():
+                    continue
+                data = json.loads(line)
+                # Thinking models put their reasoning in message.thinking; only the answer is shown.
+                piece = data.get("message", {}).get("content", "")
+                if piece:
+                    yield piece
+                if data.get("done"):
+                    return
 
     async def embed(self, texts: list[str], model: str | None = None) -> list[list[float]]:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
