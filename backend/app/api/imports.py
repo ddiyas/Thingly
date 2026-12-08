@@ -10,11 +10,13 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.search import get_worker
 from app.auth import current_user
 from app.db import get_db
 from app.models import MarginNote, Note, Notebook, User
 from app.schemas import BrowserImport, ImportResult
 from app.services import links
+from app.services.worker import Worker
 
 router = APIRouter(prefix="/import", tags=["import"])
 
@@ -26,7 +28,12 @@ def _ts(ms: int | None) -> datetime:
 
 
 @router.post("/browser", response_model=ImportResult)
-def import_browser(body: BrowserImport, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def import_browser(
+    body: BrowserImport,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+    worker: Worker = Depends(get_worker),
+):
     if not body.notebooks:
         return ImportResult(notebook_id=None, imported=0, skipped=0)
 
@@ -78,6 +85,7 @@ def import_browser(body: BrowserImport, db: Session = Depends(get_db), user: Use
                     )
                 )
         links.sync_links(db, note)
+        worker.enqueue(note.id)
         imported += 1
 
     db.commit()

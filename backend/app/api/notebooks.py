@@ -7,6 +7,7 @@ from app.auth import current_user
 from app.db import get_db
 from app.models import Note, Notebook, User
 from app.schemas import NotebookCreate, NotebookOut, NotebookUpdate
+from app.services import search
 
 router = APIRouter(prefix="/notebooks", tags=["notebooks"])
 
@@ -52,6 +53,9 @@ def update_notebook(
 
 @router.delete("/{notebook_id}", status_code=204)
 def delete_notebook(notebook_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    db.delete(get_notebook(db, user, notebook_id))
+    notebook = get_notebook(db, user, notebook_id)
+    for note_id in db.scalars(select(Note.id).where(Note.notebook_id == notebook.id)):
+        search.delete_note_index(db, note_id)
+    db.delete(notebook)
     db.commit()
     return Response(status_code=204)

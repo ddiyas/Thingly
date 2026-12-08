@@ -21,6 +21,13 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    # Index notes and look for insights in the background (off in tests, which run it explicitly).
+    background_worker: bool = True
+    # Insight engine: how similar two passages must be to be worth asking the model about,
+    # and how many candidate pairs to judge per note.
+    insight_min_similarity: float = 0.55
+    insight_candidates_per_note: int = 3
+
 
 @lru_cache
 def get_settings() -> Settings:

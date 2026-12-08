@@ -6,11 +6,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import ensure_writable, get_note, get_notebook
+from app.api.search import get_worker
 from app.auth import current_user
 from app.db import get_db
-from app.models import MarginNote, Note, Notebook, User
+from app.models import Insight, MarginNote, Note, Notebook, User
 from app.schemas import Backlink, MarginNoteOut, NoteCreate, NoteOut, NoteSummary, NoteUpdate
-from app.services import links
+from app.services import links, search
+from app.services.worker import Worker
 
 router = APIRouter(tags=["notes"])
 
@@ -68,7 +70,12 @@ def resolve_link(
 
 
 @router.post("/notes", response_model=NoteOut, status_code=201)
-def create_note(body: NoteCreate, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def create_note(
+    body: NoteCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+    worker: Worker = Depends(get_worker),
+):
     notebook = get_notebook(db, user, body.notebook_id)
     ensure_writable(notebook)
     note = Note(
@@ -83,6 +90,7 @@ def create_note(body: NoteCreate, db: Session = Depends(get_db), user: User = De
     links.sync_links(db, note)
     db.commit()
     db.refresh(note)
+    worker.enqueue(note.id)
     return _out(note)
 
 
@@ -93,7 +101,11 @@ def read_note(note_id: str, db: Session = Depends(get_db), user: User = Depends(
 
 @router.patch("/notes/{note_id}", response_model=NoteOut, responses={409: {"model": NoteOut}})
 def update_note(
-    note_id: str, body: NoteUpdate, db: Session = Depends(get_db), user: User = Depends(current_user)
+    note_id: str,
+    body: NoteUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+    worker: Worker = Depends(get_worker),
 ):
     note = get_note(db, user, note_id)
     ensure_writable(note.notebook)
@@ -113,6 +125,7 @@ def update_note(
     note.version += 1
     db.commit()
     db.refresh(note)
+    worker.enqueue(note.id)
     return _out(note)
 
 
@@ -120,6 +133,7 @@ def update_note(
 def delete_note(note_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     note = get_note(db, user, note_id)
     ensure_writable(note.notebook)
+    search.delete_note_index(db, note.id)
     db.delete(note)
     db.commit()
     return Response(status_code=204)
@@ -129,7 +143,7 @@ def delete_note(note_id: str, db: Session = Depends(get_db), user: User = Depend
 def note_backlinks(note_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     note = get_note(db, user, note_id)
     names = dict(db.execute(select(Notebook.id, Notebook.name).where(Notebook.owner_id == user.id)).all())
-    return [
+    result = [
         Backlink(
             note=_summary(src),
             notebook_name=names.get(src.notebook_id, ""),
@@ -137,11 +151,33 @@ def note_backlinks(note_id: str, db: Session = Depends(get_db), user: User = Dep
         )
         for src, link in links.backlinks(db, note)
     ]
+    # Connections you accepted from the insight inbox count as links too.
+    seen = {b.note.id for b in result}
+    accepted = db.scalars(
+        select(Insight).where(
+            Insight.owner_id == user.id,
+            Insight.status == "accepted",
+            (Insight.note_a_id == note.id) | (Insight.note_b_id == note.id),
+        )
+    ).all()
+    for ins in accepted:
+        other = db.get(Note, ins.note_b_id if ins.note_a_id == note.id else ins.note_a_id)
+        if other and other.id not in seen:
+            seen.add(other.id)
+            result.append(
+                Backlink(
+                    note=_summary(other),
+                    notebook_name=names.get(other.notebook_id, ""),
+                    context=ins.title,
+                    via="insight",
+                )
+            )
+    return result
 
 
 @router.get("/notes/{note_id}/margin", response_model=list[MarginNoteOut])
 def list_margin(note_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    return get_note(db, user, note_id).margin_notes
+    return [MarginNoteOut.of(m) for m in get_note(db, user, note_id).margin_notes]
 
 
 @router.delete("/margin/{margin_id}", status_code=204)

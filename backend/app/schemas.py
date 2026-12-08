@@ -64,6 +64,13 @@ class Backlink(BaseModel):
     note: NoteSummary
     notebook_name: str
     context: str
+    via: str = "link"  # "link" ([[wikilink]]) or "insight" (accepted from the insight inbox)
+
+
+class MarginSource(BaseModel):
+    note_id: str
+    title: str
+    notebook: str
 
 
 class MarginNoteOut(_Out):
@@ -73,6 +80,14 @@ class MarginNoteOut(_Out):
     body: str
     model: str
     created_at: datetime
+    sources: list[MarginSource] = []
+
+    @classmethod
+    def of(cls, m) -> "MarginNoteOut":
+        import json
+
+        sources = [MarginSource(**x) for x in json.loads(m.sources_json or "[]")]
+        return cls.model_validate(m).model_copy(update={"sources": sources})
 
 
 class PartnerRequest(BaseModel):

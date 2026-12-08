@@ -45,6 +45,21 @@ class OllamaProvider:
             r.raise_for_status()
         return r.json()["message"]["content"]
 
+    async def chat_json(self, messages: list[dict], schema: dict, model: str | None = None) -> dict:
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            r = await client.post(
+                f"{self.base_url}/api/chat",
+                json={
+                    "model": model or self.chat_model,
+                    "messages": messages,
+                    "stream": False,
+                    "format": schema,  # Ollama constrains the output to this JSON schema
+                    "options": {"temperature": 0.2},
+                },
+            )
+            r.raise_for_status()
+        return json.loads(r.json()["message"]["content"])
+
     async def stream_chat(self, messages: list[dict], model: str | None = None) -> AsyncIterator[str]:
         async with (
             httpx.AsyncClient(timeout=self.timeout) as client,
