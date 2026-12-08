@@ -41,7 +41,7 @@ try {
 
     // 3. Create a second note from the switcher, move it to another notebook.
     await page.keyboard.press('Control+KeyK')
-    await page.getByPlaceholder('Find a note, or type a new title…').fill('Deciding without the full picture')
+    await page.getByPlaceholder('Search notes, or type a new title…').fill('Deciding without the full picture')
     await page.keyboard.press('Enter')
     await page.waitForURL(/\/n\//)
     await page.locator('.cm-content').click()
@@ -88,7 +88,7 @@ try {
     await page.locator('aside[aria-label="Side panel"] article').first().waitFor()
     await shot(page, '4-note-dark')
     await page.keyboard.press('Control+KeyK')
-    await page.getByPlaceholder('Find a note, or type a new title…').fill('part')
+    await page.getByPlaceholder('Search notes, or type a new title…').fill('part')
     await shot(page, '5-switcher-dark')
     await page.keyboard.press('Escape')
     await ctx.close()
@@ -113,6 +113,66 @@ try {
     await oldPage.getByRole('link', { name: /Old page/ }).waitFor()
     const imported = await oldPage.getByRole('link', { name: /Old page/ }).count()
     assert.equal(imported, 1, 'import must not duplicate on reload')
+
+    await old.close()
+
+    // 9. Demo notebooks: search inside notes, insights inbox, connections, settings.
+    //    (Runs on the data from the steps above; demo notebooks get "(demo)" names where needed.)
+    const demo = await browser.newContext({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: 2, colorScheme: 'light' })
+    const d = await demo.newPage()
+    watch(d)
+    await d.goto(`${BASE}/settings`)
+    await d.getByRole('button', { name: 'Load demo notebooks' }).click()
+    await d.getByText(/Demo notebooks added/).waitFor()
+    await d.request.post(`${BASE}/api/index/run`) // index + look for insights now instead of waiting
+    await d.getByRole('button', { name: 'Update index now' }).click()
+    await d.getByText(/Updated \d+ note/).waitFor({ timeout: 60000 })
+    await shot(d, '6-settings')
+
+    // Search finds a note by a word inside it, and one related only in meaning.
+    await d.keyboard.press('Control+KeyK')
+    await d.getByPlaceholder('Search notes, or type a new title…').fill('testing effect')
+    await d.getByText('Inside your notes').waitFor()
+    await d.locator('#switcher-list li', { hasText: 'Spaced repetition and the forgetting curve' }).first().waitFor()
+    await shot(d, '7-search')
+    await d.keyboard.press('Escape')
+
+    // Insights inbox: keep one, set one aside.
+    await d.getByRole('link', { name: /Insights/ }).click()
+    await d.locator('article').first().waitFor({ timeout: 30000 })
+    const before = await d.locator('article').count()
+    assert.ok(before >= 3, `expected several insights from the demo notes, got ${before}`)
+    await shot(d, '8-insights')
+    const keptTitle = await d.locator('article h3').first().innerText()
+    await d.locator('article').first().getByRole('button', { name: 'Keep' }).click()
+    await d.getByText(/Kept — it now shows with both notes/).waitFor()
+    await d.locator('article').first().getByRole('button', { name: 'Not now' }).click()
+    assert.equal(await d.locator('article').count(), before - 2)
+    await d.getByRole('tab', { name: 'Kept' }).click()
+    await d.getByRole('tab', { name: 'Kept', selected: true }).waitFor()
+    await d.waitForFunction(() => document.querySelectorAll('article').length === 1)
+    assert.equal(await d.locator('article h3').innerText(), keptTitle)
+    await d.getByRole('tab', { name: 'How it’s doing' }).click()
+    await d.getByText('By model and prompt version').waitFor()
+
+    // The kept insight shows in a note's Connections tab and as a backlink.
+    await d.getByRole('tab', { name: 'Kept' }).click()
+    const noteLink = d.locator('article a').first()
+    const linkedTitle = (await noteLink.innerText()).split('\n').pop().trim()
+    await noteLink.click()
+    await d.waitForFunction((t) => document.querySelector('textarea[aria-label="Title"]')?.value === t, linkedTitle)
+    await d.getByRole('tab', { name: 'Connections' }).click()
+    await d.locator('aside[aria-label="Side panel"] article h3', { hasText: keptTitle }).first().waitFor()
+    await shot(d, '9-connections')
+    await d.getByRole('tab', { name: 'Backlinks' }).click()
+    await d.getByText(/Kept insight:/).waitFor()
+
+    // The partner's margin note lists the related notes it was shown.
+    await d.getByRole('tab', { name: 'Margin' }).click()
+    await d.getByRole('button', { name: /Ask about this page/ }).click()
+    await d.getByText('Looked at').waitFor({ timeout: 60000 })
+    await shot(d, '10-margin-sources')
+    await demo.close()
 
     assert.deepEqual(errors, [], `browser errors:\n${errors.join('\n')}`)
     console.log('e2e smoke: all checks passed')

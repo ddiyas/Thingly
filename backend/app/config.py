@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     # and how many candidate pairs to judge per note.
     insight_min_similarity: float = 0.55
     insight_candidates_per_note: int = 3
+    # Thinking partner: how similar a passage from another note must be to be shown to the model.
+    partner_min_similarity: float = 0.5
 
 
 @lru_cache

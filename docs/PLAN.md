@@ -51,11 +51,11 @@ insight_feedback(insight_id, action, user_note, created_at)
 |---|-------|-----------|
 | 0 | Skeleton: FastAPI, DB + migrations, Ollama health check, status indicator in the React app | ✅ Status indicator shows DB, Ollama and model state |
 | 1 | Notebook core: notes stored in the backend, CodeMirror editor, autosave, `[[wikilinks]]`, backlinks, thinking partner as margin notes, ⌘K search, redesigned UI, one-time import of browser-stored notebooks | ✅ Built; next: you write in it for a week |
-| 2 | Search: chunking, FTS5, embeddings, hybrid ranking | Finds related notes even when the wording differs |
-| 3 | Writing partner: side panel, retrieval across notebooks, citations | Every answer cites real notes, and citations open the right paragraph |
-| 4 | Insight engine v1: candidate search → LLM judge (JSON, must quote both notes) → inbox | Insights can be accepted, rejected or revised |
-| 4b | Evaluation: labelled note pairs, acceptance rate by model and prompt | Prompt and model changes can be measured |
-| 5 | Notion import: page picker, block → markdown conversion, read-only, background sync | Chosen pages are searchable and produce insights |
-| 6 | Proactive insights: background worker, nightly grouping of related notes, ranked queue | Useful insights appear unprompted |
+| 2 | Search: chunking, FTS5, embeddings, hybrid ranking | ✅ Built (FTS5 + nomic-embed-text, reciprocal rank fusion); search lives in ⌘K under "Inside your notes" |
+| 3 | Writing partner: side panel, retrieval across notebooks, citations | ✅ Built: up to 3 passages from other notes; the margin note lists them as "Looked at …" (links open the note, not yet the exact paragraph) |
+| 4 | Insight engine v1: candidate search → LLM judge (JSON, must quote both notes) → inbox | ✅ Built: Keep / Not now / Not useful; quotes are checked against the notes, invented ones are dropped; kept insights appear as backlinks and in a Connections tab. Revising an insight's text is not built |
+| 4b | Evaluation: labelled note pairs, acceptance rate by model and prompt | ✅ Built: 21 demo notes with 11 planted cross-notebook connections; `scripts/eval_insights.py` reports recall and lists extras; the inbox's "How it's doing" tab shows keep rates by model and prompt version. **Not yet run on real models** |
+| 5 | Notion import: page picker, block → markdown conversion, read-only, background sync | ✅ Built against Notion's API (tested with a mocked Notion, not a real workspace); sync is manual ("Sync now"), not scheduled |
+| 6 | Proactive insights: background worker, nightly grouping of related notes, ranked queue | ◐ Background worker indexes and scans notes after each save; insights appear in the inbox with a sidebar count. Nightly grouping and ranking are not built |
 | 7 | Quantization and CPU-only: compare quantization levels and model sizes on the 4b evaluation | A measured quality/speed curve, and a CPU-only configuration |
 | — | Productization: auth, hosting, billing | Depends on the local-first vs hosted decision |

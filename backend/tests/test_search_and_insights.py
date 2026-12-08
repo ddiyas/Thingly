@@ -1,3 +1,5 @@
+import json
+
 from app.api.health import get_llm
 from app.main import app
 from app.services.chunking import chunk
@@ -156,7 +158,9 @@ def test_partner_draws_on_related_notes(client, llm):
     note = make_note(client, personal["id"], "Waiting for clarity", PERSONAL)
     index(client)
 
-    client.post(f"/api/notes/{note['id']}/partner", json={"anchor_text": PERSONAL})
+    res = client.post(f"/api/notes/{note['id']}/partner", json={"anchor_text": PERSONAL})
+    streamed = json.loads(res.text.strip().splitlines()[-1])["margin"]
     [margin] = client.get(f"/api/notes/{note['id']}/margin").json()
     assert [s["title"] for s in margin["sources"]] == ["POMDPs"]
+    assert streamed["sources"] == margin["sources"]
     assert "POMDPs" in llm.last_messages[1]["content"]

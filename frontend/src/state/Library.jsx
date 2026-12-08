@@ -23,6 +23,23 @@ export function LibraryProvider({ children }) {
     const [notes, setNotes] = useState([])
     const [status, setStatus] = useState('loading') // loading | ready | offline
     const [expanded, setExpanded] = useState(readExpanded)
+    const [insightCount, setInsightCount] = useState(0)
+
+    const refreshInsightCount = useCallback(async () => {
+        try {
+            setInsightCount((await api.insightCount()).new)
+        } catch {
+            /* backend offline: keep the last count */
+        }
+    }, [])
+
+    // Insights are found in the background; check for new ones now and then.
+    useEffect(() => {
+        if (status !== 'ready') return
+        refreshInsightCount()
+        const id = setInterval(refreshInsightCount, 15000)
+        return () => clearInterval(id)
+    }, [status, refreshInsightCount])
 
     const refresh = useCallback(async () => {
         const [nbs, ns] = await Promise.all([api.listNotebooks(), api.listNotes()])
@@ -135,8 +152,10 @@ export function LibraryProvider({ children }) {
             deleteNote,
             noteSaved,
             notebookById: (id) => notebooks.find((nb) => nb.id === id) ?? null,
+            insightCount,
+            refreshInsightCount,
         }),
-        [notebooks, notes, status, expanded, refresh, toggleExpanded, createNotebook, renameNotebook, deleteNotebook, createNote, deleteNote, noteSaved],
+        [notebooks, notes, status, expanded, refresh, toggleExpanded, createNotebook, renameNotebook, deleteNotebook, createNote, deleteNote, noteSaved, insightCount, refreshInsightCount],
     )
 
     return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>

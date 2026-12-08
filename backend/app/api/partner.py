@@ -15,6 +15,7 @@ from app.api.deps import get_note
 from app.api.health import get_llm
 from app.api.search import embed_query
 from app.auth import current_user
+from app.config import get_settings
 from app.db import SessionLocal, get_db
 from app.llm import LLMProvider
 from app.models import Chunk, MarginNote, Note, Notebook, User
@@ -25,7 +26,6 @@ from app.services import search
 router = APIRouter(tags=["partner"])
 
 RELATED_LIMIT = 3
-RELATED_MIN_SIMILARITY = 0.5
 
 
 async def related_passages(db: Session, llm: LLMProvider, note, anchor: str) -> list[dict]:
@@ -36,7 +36,7 @@ async def related_passages(db: Session, llm: LLMProvider, note, anchor: str) -> 
         return []
     out, seen = [], set()
     for cid, score in search.vector_chunks(db, note.owner_id, vec, limit=12, exclude_note_ids={note.id}):
-        if score < RELATED_MIN_SIMILARITY or len(out) >= RELATED_LIMIT:
+        if score < get_settings().partner_min_similarity or len(out) >= RELATED_LIMIT:
             break
         c = db.get(Chunk, cid)
         if c is None or c.note_id in seen:
@@ -101,8 +101,6 @@ async def ask_partner(
             s.add(margin)
             s.commit()
             s.refresh(margin)
-            yield _line(
-                {"done": True, "margin": MarginNoteOut.model_validate(margin).model_dump(mode="json")}
-            )
+            yield _line({"done": True, "margin": MarginNoteOut.of(margin).model_dump(mode="json")})
 
     return StreamingResponse(stream(), media_type="application/x-ndjson")

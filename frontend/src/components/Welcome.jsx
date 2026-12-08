@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
+import { api } from '../lib/api'
 import { useLibrary } from '../state/Library'
 import { useToast } from '../state/Toasts'
 
@@ -12,7 +13,7 @@ const SUGGESTED = [
 
 // First run: no notebooks yet.
 export default function Welcome() {
-    const { createNotebook } = useLibrary()
+    const { createNotebook, refresh } = useLibrary()
     const toast = useToast()
     const [picked, setPicked] = useState(new Set(['Personal', 'Research', 'Ideas']))
     const [busy, setBusy] = useState(false)
@@ -76,6 +77,27 @@ export default function Welcome() {
                 >
                     {busy ? 'Creating…' : `Create ${picked.size} notebook${picked.size === 1 ? '' : 's'}`}
                 </button>
+                <p className="mt-5 text-center text-[13px] text-muted">
+                    Just looking around?{' '}
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                            setBusy(true)
+                            try {
+                                await api.loadDemo()
+                                await refresh()
+                            } catch {
+                                toast("Couldn't load the demo.", { tone: 'error' })
+                            } finally {
+                                setBusy(false)
+                            }
+                        }}
+                        className="text-ink underline underline-offset-2 hover:text-accent"
+                    >
+                        Explore with demo notebooks
+                    </button>
+                </p>
             </div>
         </div>
     )

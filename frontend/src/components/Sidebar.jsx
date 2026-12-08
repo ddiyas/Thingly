@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { ChevronRight, FilePlus2, FolderPlus, Lock, Monitor, Moon, MoreHorizontal, PanelLeftClose, Pencil, Plus, Search, Sun, Trash2 } from 'lucide-react'
+import { ChevronRight, FilePlus2, FolderPlus, Lightbulb, Lock, Monitor, Moon, MoreHorizontal, PanelLeftClose, Pencil, Plus, Search, Settings, Sun, Trash2 } from 'lucide-react'
 import { useLibrary } from '../state/Library'
 import { useToast } from '../state/Toasts'
 import { relativeTime } from '../lib/time'
@@ -136,7 +136,7 @@ function ThemeToggle({ theme, setTheme }) {
 }
 
 export default function Sidebar({ onSearch, onNewNote, onCollapse, theme, setTheme }) {
-    const { notebooks, notes, expanded, toggleExpanded, createNotebook, createNote } = useLibrary()
+    const { notebooks, notes, expanded, toggleExpanded, createNotebook, createNote, insightCount } = useLibrary()
     const toast = useToast()
     const navigate = useNavigate()
     const [addingNotebook, setAddingNotebook] = useState(false)
@@ -170,6 +170,18 @@ export default function Sidebar({ onSearch, onNewNote, onCollapse, theme, setThe
                     <span className="flex-1 text-left">New note</span>
                     <kbd>{isMac ? '⌥' : 'Alt'} N</kbd>
                 </button>
+                <NavLink
+                    to="/insights"
+                    className={({ isActive }) => `flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] ${isActive ? 'bg-selected text-ink' : 'text-muted hover:bg-hover hover:text-ink'}`}
+                >
+                    <Lightbulb size={14} />
+                    <span className="flex-1 text-left">Insights</span>
+                    {insightCount > 0 && (
+                        <span className="rounded-full bg-accent px-1.5 py-px text-[10.5px] font-semibold tabular-nums text-paper" aria-label={`${insightCount} new`}>
+                            {insightCount}
+                        </span>
+                    )}
+                </NavLink>
             </div>
 
             <nav className="min-h-0 flex-1 overflow-y-auto px-3" aria-label="Notebooks">
@@ -210,6 +222,9 @@ export default function Sidebar({ onSearch, onNewNote, onCollapse, theme, setThe
                     <SystemStatus />
                 </div>
                 <ThemeToggle theme={theme} setTheme={setTheme} />
+                <NavLink to="/settings" title="Settings" aria-label="Settings" className={({ isActive }) => `flex h-7 w-7 items-center justify-center rounded-md hover:bg-hover hover:text-ink ${isActive ? 'bg-selected text-ink' : 'text-faint'}`}>
+                    <Settings size={14} />
+                </NavLink>
             </div>
         </aside>
     )

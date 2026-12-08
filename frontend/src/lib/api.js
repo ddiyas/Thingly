@@ -54,6 +54,27 @@ export const api = {
     deleteMargin: (id) => request('DELETE', `/margin/${id}`),
 
     importBrowser: (notebooks) => request('POST', '/import/browser', { notebooks }),
+
+    search: (q, limit = 12) => request('GET', `/search${qs({ q, limit })}`),
+    indexStatus: () => request('GET', '/index/status'),
+    runIndex: () => request('POST', '/index/run'),
+
+    insights: (params = {}) => request('GET', `/insights${qs(params)}`),
+    insightCount: () => request('GET', '/insights/count'),
+    decideInsight: (id, action, feedback = '') => request('POST', `/insights/${id}/decide`, { action, feedback }),
+    insightStats: () => request('GET', '/insights/stats'),
+    scanInsights: () => request('POST', '/insights/scan'),
+
+    notionStatus: () => request('GET', '/notion/status'),
+    notionConnect: (token) => request('POST', '/notion/connect', { token }),
+    notionDisconnect: () => request('DELETE', '/notion/connect'),
+    notionPages: (q = '') => request('GET', `/notion/pages${qs({ q })}`),
+    notionImport: (pageIds) => request('POST', '/notion/import', { page_ids: pageIds }),
+    notionSync: () => request('POST', '/notion/sync'),
+
+    demoStatus: () => request('GET', '/demo'),
+    loadDemo: () => request('POST', '/demo/load'),
+    removeDemo: () => request('DELETE', '/demo'),
 }
 
 /**

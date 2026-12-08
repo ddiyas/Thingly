@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { FileText, Plus, Search } from 'lucide-react'
+import { FileText, Plus, Search, Sparkles, TextSearch } from 'lucide-react'
+import { api } from '../lib/api'
+import Highlight from './Highlight'
 import { useLibrary } from '../state/Library'
 import { useToast } from '../state/Toasts'
 import { relativeTime } from '../lib/time'
@@ -22,6 +24,26 @@ export default function QuickSwitcher({ open, onClose, defaultNotebookId }) {
     const [active, setActive] = useState(0)
 
     const q = query.trim().toLowerCase()
+    const [contentHits, setContentHits] = useState([])
+
+    // Search inside notes (keywords + meaning) as you type, after a short pause.
+    useEffect(() => {
+        if (q.length < 2) {
+            setContentHits([])
+            return
+        }
+        let cancelled = false
+        const t = setTimeout(() => {
+            api.search(q, 8)
+                .then((hits) => !cancelled && setContentHits(hits))
+                .catch(() => !cancelled && setContentHits([]))
+        }, 180)
+        return () => {
+            cancelled = true
+            clearTimeout(t)
+        }
+    }, [q])
+
     const results = useMemo(() => {
         if (!q) return notes.slice(0, 8)
         return notes
@@ -31,8 +53,10 @@ export default function QuickSwitcher({ open, onClose, defaultNotebookId }) {
             .slice(0, 12)
             .map((x) => x.n)
     }, [notes, q])
+    const inside = contentHits.filter((h) => !results.some((n) => n.id === h.note.id)).slice(0, 6)
     const canCreate = q && defaultNotebookId && !results.some((n) => n.title.toLowerCase() === q)
-    const count = results.length + (canCreate ? 1 : 0)
+    const createIndex = results.length + inside.length
+    const count = createIndex + (canCreate ? 1 : 0)
 
     function close() {
         setQuery('')
@@ -43,6 +67,9 @@ export default function QuickSwitcher({ open, onClose, defaultNotebookId }) {
     async function choose(index) {
         if (index < results.length) {
             navigate(`/n/${results[index].id}`)
+            close()
+        } else if (index < createIndex) {
+            navigate(`/n/${inside[index - results.length].note.id}`)
             close()
         } else if (canCreate) {
             try {
@@ -56,7 +83,7 @@ export default function QuickSwitcher({ open, onClose, defaultNotebookId }) {
     }
 
     return (
-        <Dialog open={open} onClose={close} className="mt-[14vh] w-[560px] max-w-[92vw] self-start" labelledBy="switcher-label">
+        <Dialog open={open} onClose={close} className="mt-[12vh] w-[620px] max-w-[92vw] self-start" labelledBy="switcher-label">
             <label id="switcher-label" className="sr-only" htmlFor="switcher-input">
                 Find or create a note
             </label>
@@ -82,7 +109,7 @@ export default function QuickSwitcher({ open, onClose, defaultNotebookId }) {
                             choose(active)
                         }
                     }}
-                    placeholder="Find a note, or type a new title…"
+                    placeholder="Search notes, or type a new title…"
                     className="h-12 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
                     role="combobox"
                     aria-expanded="true"
@@ -108,14 +135,43 @@ export default function QuickSwitcher({ open, onClose, defaultNotebookId }) {
                         <span className="w-20 shrink-0 text-right text-[11px] text-faint">{relativeTime(n.updated_at)}</span>
                     </li>
                 ))}
+                {inside.length > 0 && (
+                    <li className="px-2.5 pb-1 pt-3 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">Inside your notes</li>
+                )}
+                {inside.map((h, j) => {
+                    const i = results.length + j
+                    return (
+                        <li
+                            key={h.note.id}
+                            id={`switcher-${i}`}
+                            role="option"
+                            aria-selected={i === active}
+                            onMouseMove={() => setActive(i)}
+                            onClick={() => choose(i)}
+                            className={`flex cursor-pointer gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] ${i === active ? 'bg-selected' : ''}`}
+                        >
+                            {h.keyword ? <TextSearch size={14} className="mt-0.5 shrink-0 text-faint" /> : <Sparkles size={14} className="mt-0.5 shrink-0 text-accent" />}
+                            <span className="min-w-0 flex-1">
+                                <span className="flex items-baseline gap-2">
+                                    <span className="truncate text-ink">{h.note.title}</span>
+                                    <span className="shrink-0 text-[12px] text-faint">{h.notebook_name}</span>
+                                    {!h.keyword && <span className="shrink-0 text-[11px] text-accent">related in meaning</span>}
+                                </span>
+                                <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-muted">
+                                    <Highlight text={h.passage} query={h.keyword ? query : ''} />
+                                </span>
+                            </span>
+                        </li>
+                    )
+                })}
                 {canCreate && (
                     <li
-                        id={`switcher-${results.length}`}
+                        id={`switcher-${createIndex}`}
                         role="option"
-                        aria-selected={active === results.length}
-                        onMouseMove={() => setActive(results.length)}
-                        onClick={() => choose(results.length)}
-                        className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] ${active === results.length ? 'bg-selected' : ''}`}
+                        aria-selected={active === createIndex}
+                        onMouseMove={() => setActive(createIndex)}
+                        onClick={() => choose(createIndex)}
+                        className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] ${active === createIndex ? 'bg-selected' : ''}`}
                     >
                         <Plus size={14} className="text-accent" />
                         <span className="text-ink">

@@ -101,7 +101,7 @@ export default function Workspace() {
             )}
             <div className={`flex min-w-0 flex-1 ${sidebarOpen ? '' : 'pl-10'}`}>
                 <div className="min-w-0 flex-1">
-                    <Outlet context={{ panelOpen, setPanelOpen, panelTab, setPanelTab, newNote }} />
+                    <Outlet context={{ panelOpen, setPanelOpen, panelTab, setPanelTab, newNote, theme, setTheme }} />
                 </div>
             </div>
             <QuickSwitcher open={switcherOpen} onClose={() => setSwitcherOpen(false)} defaultNotebookId={currentNotebookId} />

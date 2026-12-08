@@ -95,6 +95,7 @@ def insight_threshold(monkeypatch):
     from app.config import get_settings
 
     monkeypatch.setattr(get_settings(), "insight_min_similarity", 0.4)
+    monkeypatch.setattr(get_settings(), "partner_min_similarity", 0.4)
 
 
 @pytest.fixture
