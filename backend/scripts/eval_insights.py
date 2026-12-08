@@ -73,9 +73,8 @@ async def main() -> int:
         extra = [i for p, i in pairs.items() if p not in planted]
         print(f"\nOther suggestions ({len(extra)}) — read these and judge them yourself:")
         for i in extra:
-            print(
-                f"  ? {titles[i.note_a_id]}  ↔  {titles[i.note_b_id]} — “{i.title}” ({i.kind}, {i.confidence:.2f})"
-            )
+            pair = f"{titles[i.note_a_id]}  ↔  {titles[i.note_b_id]}"
+            print(f"  ? {pair} — “{i.title}” ({i.kind}, {i.confidence:.2f})")
             print(f"      {i.explanation}")
     return 0
 
