@@ -3,6 +3,7 @@ hosted mode will replace this dependency with real session/token auth."""
 
 from fastapi import Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -14,9 +15,14 @@ def current_user(db: Session = Depends(get_db)) -> User:
     settings = get_settings()
     if not settings.local_mode:
         raise HTTPException(status_code=501, detail="Hosted auth is not implemented yet")
-    user = db.scalar(select(User).where(User.email == settings.local_user_email))
+    query = select(User).where(User.email == settings.local_user_email)
+    user = db.scalar(query)
     if user is None:
-        user = User(email=settings.local_user_email)
-        db.add(user)
-        db.commit()
+        db.add(User(email=settings.local_user_email))
+        try:
+            db.commit()
+        except IntegrityError:
+            # Another request created the user at the same moment (e.g. the app's first two calls).
+            db.rollback()
+        user = db.scalar(query)
     return user

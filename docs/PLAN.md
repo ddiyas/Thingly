@@ -36,7 +36,8 @@ so their usefulness can be measured.
 users(id, email, created_at)
 notebooks(id, owner_id, name, purpose, source, read_only, created_at)
 notes(id, owner_id, notebook_id, title, body_md, external_id, content_hash, created_at, updated_at)
-note_links(src_note_id, dst_note_id, kind[manual|accepted_insight], created_at)
+note_links(src_note_id, target_key, target_notebook_key, position)  -- resolved by title when read
+margin_notes(note_id, anchor_text, body, model, created_at)          -- thinking-partner replies
 chunks(id, note_id, start, end, text, content_hash)
 chunk_fts / chunk_vec          -- keyword (FTS5) and vector indexes, behind a search interface
 insights(id, owner_id, kind, title, explanation, confidence, model, prompt_version, status, created_at)
@@ -49,7 +50,7 @@ insight_feedback(insight_id, action, user_note, created_at)
 | # | Phase | Done when |
 |---|-------|-----------|
 | 0 | Skeleton: FastAPI, DB + migrations, Ollama health check, status indicator in the React app | ✅ Status indicator shows DB, Ollama and model state |
-| 1 | Notebook core: notes stored in the backend, CodeMirror editor, autosave, `[[wikilinks]]`, one-time import of browser-stored notebooks | You'd write in it for a week |
+| 1 | Notebook core: notes stored in the backend, CodeMirror editor, autosave, `[[wikilinks]]`, backlinks, thinking partner as margin notes, ⌘K search, redesigned UI, one-time import of browser-stored notebooks | ✅ Built; next: you write in it for a week |
 | 2 | Search: chunking, FTS5, embeddings, hybrid ranking | Finds related notes even when the wording differs |
 | 3 | Writing partner: side panel, retrieval across notebooks, citations | Every answer cites real notes, and citations open the right paragraph |
 | 4 | Insight engine v1: candidate search → LLM judge (JSON, must quote both notes) → inbox | Insights can be accepted, rejected or revised |

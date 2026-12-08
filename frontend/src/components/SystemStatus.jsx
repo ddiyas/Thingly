@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getHealth } from '../utils/api'
+import { api } from '../lib/api'
 
-// Small indicator showing whether the backend, database, Ollama and models are ready.
+// Compact readiness indicator: backend, database, Ollama and both models.
 export default function SystemStatus() {
     const [health, setHealth] = useState(null)
     const [error, setError] = useState(null)
@@ -9,7 +9,7 @@ export default function SystemStatus() {
 
     async function refresh() {
         try {
-            setHealth(await getHealth())
+            setHealth(await api.health())
             setError(null)
         } catch (e) {
             setHealth(null)
@@ -19,62 +19,55 @@ export default function SystemStatus() {
 
     useEffect(() => {
         refresh()
+        const id = setInterval(refresh, 30000)
+        return () => clearInterval(id)
     }, [])
 
+    const pull = (m) => `missing — run: ollama pull ${m}`
     const checks = error
-        ? [{ label: 'Backend', ok: false, detail: `unreachable — is uvicorn running on port 8000? (${error})` }]
+        ? [{ label: 'Backend', ok: false, detail: 'not reachable — is uvicorn running on port 8000?' }]
         : health
           ? [
-                { label: 'Backend', ok: true, detail: 'running' },
                 { label: 'Database', ok: health.database.ok, detail: health.database.ok ? 'connected' : health.database.error },
-                { label: 'Ollama', ok: health.llm.ok, detail: health.llm.ok ? 'reachable' : health.llm.error },
+                { label: 'Ollama', ok: health.llm.ok, detail: health.llm.ok ? 'running' : 'not running — start it with: ollama serve' },
                 ...(health.llm.ok
                     ? [
-                          {
-                              label: `Chat model ${health.llm.chat_model}`,
-                              ok: health.llm.chat_model_installed,
-                              detail: health.llm.chat_model_installed ? 'installed' : `run: ollama pull ${health.llm.chat_model}`,
-                          },
-                          {
-                              label: `Embedding model ${health.llm.embed_model}`,
-                              ok: health.llm.embed_model_installed,
-                              detail: health.llm.embed_model_installed ? 'installed' : `run: ollama pull ${health.llm.embed_model}`,
-                          },
+                          { label: 'Writing model', ok: health.llm.chat_model_installed, detail: health.llm.chat_model_installed ? health.llm.chat_model : pull(health.llm.chat_model) },
+                          { label: 'Search model', ok: health.llm.embed_model_installed, detail: health.llm.embed_model_installed ? health.llm.embed_model : pull(health.llm.embed_model) },
                       ]
                     : []),
             ]
           : []
 
-    const allOk = checks.length > 0 && checks.every((c) => c.ok)
-    const summary = !health && !error ? 'Checking…' : allOk ? 'All systems ready' : 'Setup needed'
+    const loading = !health && !error
+    const allOk = !loading && checks.every((c) => c.ok)
+    const dot = loading ? 'bg-faint' : allOk ? 'bg-ok' : 'bg-warn'
 
     return (
-        <div className="relative text-sm">
+        <div className="relative">
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1.5 text-slate-300 transition hover:border-white/20"
                 aria-expanded={open}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[12px] text-muted hover:bg-hover hover:text-ink"
             >
-                <span className={`h-2 w-2 rounded-full ${!health && !error ? 'bg-slate-500' : allOk ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                {summary}
+                <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+                {loading ? 'Checking…' : allOk ? 'Ready' : 'Setup needed'}
             </button>
-
             {open && (
-                <div className="absolute right-0 z-10 mt-2 w-96 rounded-2xl border border-white/10 bg-[#13161c] p-4 shadow-xl">
-                    <ul className="space-y-2">
+                <div className="animate-in absolute bottom-9 left-0 z-30 w-80 rounded-lg bg-raised p-3 shadow-pop">
+                    <ul className="space-y-2 text-[12.5px]">
                         {checks.map((c) => (
                             <li key={c.label} className="flex gap-2">
-                                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${c.ok ? 'bg-emerald-400' : 'bg-red-400'}`} />
+                                <span className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${c.ok ? 'bg-ok' : 'bg-danger'}`} />
                                 <span>
-                                    <span className="text-slate-200">{c.label}:</span>{' '}
-                                    <span className="text-slate-400">{c.detail}</span>
+                                    <span className="text-ink">{c.label}</span> <span className="text-muted">{c.detail}</span>
                                 </span>
                             </li>
                         ))}
                     </ul>
-                    <button type="button" onClick={refresh} className="mt-3 text-xs text-slate-400 underline hover:text-slate-200">
-                        Recheck
+                    <button type="button" onClick={refresh} className="mt-3 text-[12px] text-muted underline-offset-2 hover:text-ink hover:underline">
+                        Check again
                     </button>
                 </div>
             )}
