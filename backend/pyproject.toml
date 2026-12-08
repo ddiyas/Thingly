@@ -1,0 +1,34 @@
+[project]
+name = "thingly-backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+# Alembic-generated files
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "BLE"]
+# FastAPI's Depends() in defaults is the intended pattern.
+extend-ignore = ["B008"]
+
+[tool.pytest.ini_options]
+filterwarnings = ["ignore::DeprecationWarning:fastapi.testclient"]

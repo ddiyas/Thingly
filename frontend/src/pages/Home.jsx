@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import NoteCard from '../components/NoteCard'
+import SystemStatus from '../components/SystemStatus'
 import { useNotes } from '../hooks/useNotes'
 
 export default function Home() {
@@ -20,6 +21,8 @@ export default function Home() {
                         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white">Notebooks</h1>
                     </div>
 
+                    <div className="flex items-center gap-3">
+                    <SystemStatus />
                     <button
                         type="button"
                         onClick={handleCreateNotebook}
@@ -27,6 +30,7 @@ export default function Home() {
                     >
                         New notebook
                     </button>
+                    </div>
                 </header>
 
                 {notebooks.length === 0 ? (
